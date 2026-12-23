@@ -14,8 +14,9 @@ Personal website for Ahmed Sorour. Static HTML + CSS, no build step, no JS frame
 ```
 index.html       — homepage
 about.html       — bio / timeline / beliefs
-builds.html      — public builds (PSFH, PSFPC, BEC Hub); the rest are tracked in the owner's vault and released one at a time
-writing.html     — field notes index
+builds.html      — public builds, newest first; released one at a time
+writing.html     — index of every article, newest first
+note-*.html      — one file per article (story-*.jpg/png are their images)
 contact.html     — Say Hello (LinkedIn; no form)
 style.css        — all styles
 nginx.conf       — server block for the sorour-web container
@@ -38,6 +39,43 @@ Pages share a nav and footer copy-pasted into each HTML file. There's no templat
 - `prefers-reduced-motion` disables animation and transitions.
 - Layout containers: `.container` (max 1080px) and `.container--narrow` (max 700px) for prose pages.
 
+## Publishing rules (owner's standing rules, 2026-12-23)
+
+**A page nobody can reach is not published.** Every new article or build goes on all the pages below, in the same commit.
+
+New article (`note-<topic>.html`, copied from the latest note so the head, nav, footer and scripts match):
+
+1. **Title says the topic.** A reader must know what it is from the card alone ("My Edinburgh graduation: ...", not only "The morning I had not imagined").
+2. **Writing:** first card under "Current notebook".
+3. **Home, "Latest writing":** first card.
+4. **Home, "New:" line** under the hero buttons (`.hero-new`): newest first, two items at most.
+5. **`sitemap.xml`:** new entry with today's date.
+6. **Visible link on every card**, below the text ("Read the note", "Read the build story and watch the video"). A clickable heading alone is not enough.
+7. Link it from a related page too (About, Builds or another note).
+
+New build, in addition:
+
+1. **Builds:** first entry, with an `id`, an honest status and the clearance line.
+2. **Home, "What I have built so far":** first card, with the article heading and direct links: try the tool, watch the video, read the story.
+3. Update the count in the Builds heading ("These are the first four").
+
+Content:
+
+- Newest first, everywhere.
+- Only what the owner said or what the project files show. Never invent feelings, expectations or scenes; ask for them.
+- Independent builds are never described as WHO products. State what is unproven.
+- Never use AI-generated or retouched images of credentials or ceremonies. Label AI illustrations in the caption.
+- No visitor-identifying or third-party personal details. This repository is public, so keep private notes, approvals and drafts out of it.
+
+Video: host on the owner's Vimeo, embed with `.video-frame` and `?dnt=1`, `loading="lazy"`. Downloads off. Upload as Private unless it is cleared to be public. `.mp4` files are not in the release list and would not be served.
+
+Before and after the push:
+
+- Bump `style.css?v=` on every page if the CSS changed.
+- `sh scripts/build-release.sh && sh scripts/check-site.sh build/release/site`. The check fails if an article has no card on Home or Writing, is missing from the sitemap, or if the newest article differs between Home and Writing. CI runs the same check, so an unreachable article cannot deploy.
+- Look at the page at desktop and phone width.
+- After the push, confirm `version.txt` matches, then open Home and click through to the new page.
+
 ## Deployment
 
 **Push to `main` deploys.** Woodpecker (`pipeline.agozo.xyz`, repo `soroura/web`) runs:
@@ -58,6 +96,8 @@ New pages and images deploy automatically (globs in `release-manifest.sh`). `*.m
 Don't push to `main` while a pipeline is running — the newer push cancels it.
 
 ## Cloudflare gotcha (critical)
+
+Pages (HTML) are sent with `Cache-Control: no-cache` (set in `nginx.conf`), so a release shows on the next visit. The rest of this section is about CSS and images.
 
 **The site is behind Cloudflare with `cache-control: max-age=14400` on static assets.** This means after deploying CSS or image changes, browsers and Cloudflare edges will serve the OLD version for up to 4 hours.
 
