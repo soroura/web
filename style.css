@@ -882,3 +882,10 @@ img { max-width: 100%; display: block; }
 .theme-toggle { order: 2; }
 .nav-toggle { order: 3; }
 .nav-links { order: 1; }
+
+/* portrait photo pairs: stay side by side and keep faces in frame, phones included */
+.figure-row.figure-row--portrait { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.figure-row.figure-row--portrait img { aspect-ratio: 3 / 4; }
+
+/* Arabic verse */
+.prose blockquote.verse { font-family: "Noto Naskh Arabic", "Geeza Pro", "Traditional Arabic", serif; font-style: normal; font-size: 1.45rem; line-height: 2.1; text-align: center; border: 0; padding: 0; background: none; }
