@@ -24,7 +24,8 @@ deploy.sh        — server-side deploy (runs on the VPS)
 .woodpecker.yml  — CI: check on every push/PR, deploy on push to main
 scripts/         — release-manifest, build, link check, upload, install
 my-bw.jpeg       — author photo
-favicon.svg / favicon.ico / apple-touch-icon.png
+favicon.svg / favicon.ico / favicon-192.png / apple-touch-icon.png
+brand-voice-guidelines.md, DEPLOY.md — reference, never served
 ```
 
 Pages share a nav and footer copy-pasted into each HTML file. There's no template engine.
@@ -59,6 +60,22 @@ New build, in addition:
 2. **Home, "What I have built so far":** first card, with the article heading and direct links: try the tool, watch the video, read the story.
 3. Update the count in the Builds heading ("These are the first four").
 
+Search and sharing (every page; `scripts/check-site.sh` fails the deploy if one is missing):
+
+1. `<title>`: 25 to 65 characters, topic or tool name first, then `| Ahmed Sorour`. Unique.
+2. Meta description: 70 to 165 characters, one plain sentence with the words people would search for. Unique.
+3. Canonical link, and `og:title`, `og:description`, `og:type`, `og:url`, `og:image` (with width, height, alt), `twitter:card`.
+4. Articles: the `BlogPosting` block with `headline`, `description`, `image`, `datePublished`, `dateModified` and the author (`https://soroura.org/#person`). Copy it from the latest note and change every value. Update `dateModified` and the sitemap `lastmod` only when the text really changes.
+5. Every image: descriptive `alt`, real `width` and `height`, under 400 KB, no location data.
+6. One `<h1>`. Links say where they go.
+7. **Being found by name:** several people are called Ahmed Sorour, so say which one: name with "emergency care", "health systems", "WHO Egypt" or "Cairo". The `Person` and `WebSite` blocks on Home are the reference; keep them true. Do not link the GitHub profile as a public front door (owner's decision).
+8. After a release with a new page: Google Search Console, URL inspection, request indexing (the owner's account). Share the article link from LinkedIn.
+
+Housekeeping (each release):
+
+- Only files the site or its deploy needs live here. Planning notes and drafts go to the private project folder outside this repository.
+- Remove images no page uses. Never write server addresses, login names or keys here.
+
 Content:
 
 - Newest first, everywhere.
@@ -91,7 +108,7 @@ New pages and images deploy automatically (globs in `release-manifest.sh`). `*.m
 
 **Redeploy by hand on the VPS** (no CI needed): `cd /opt/web && sh ./deploy.sh`
 
-**Serving layer on the VPS (`root@217.76.56.188`):** system nginx is *not* used (inactive). Nginx Proxy Manager (proxy host for `soroura.org`) forwards to `217.76.56.188:8090` → container `sorour-web` (`nginx:1.29-alpine`), which mounts `/var/www/sorour` read-only and `/etc/sorour-web/default.conf` (installed from the repo's `nginx.conf`). `deploy.sh` recreates the container only if its spec (image, port, mounts) changes, rolling back to the previous container if the new one fails its health check; a config-only change just reloads nginx.
+**Serving layer on the VPS:** system nginx is *not* used (inactive). Nginx Proxy Manager (proxy host for `soroura.org`) forwards to `<vps>:8090` → container `sorour-web` (`nginx:1.29-alpine`), which mounts `/var/www/sorour` read-only and `/etc/sorour-web/default.conf` (installed from the repo's `nginx.conf`). `deploy.sh` recreates the container only if its spec (image, port, mounts) changes, rolling back to the previous container if the new one fails its health check; a config-only change just reloads nginx.
 
 Don't push to `main` while a pipeline is running — the newer push cancels it.
 

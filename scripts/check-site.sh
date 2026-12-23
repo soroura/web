@@ -5,7 +5,9 @@
 #
 # Fails on: a page without <title>, a local href/src pointing at a file that is
 # not in the release, pages disagreeing on the style.css?v= cache-buster, or an
-# article (note-*.html) that visitors cannot reach from Home and Writing.
+# article (note-*.html) that visitors cannot reach from Home and Writing. Also
+# fails on missing search and sharing basics (title, description, canonical,
+# sharing image, structured data, image alt text and size).
 
 set -eu
 
@@ -54,6 +56,44 @@ first_note() { grep -oE 'href="note-[^"#]*' "$1" | head -1 | sed 's/^href="//'; 
 if [ "$(first_note index.html)" != "$(first_note writing.html)" ]; then
   fail "newest article differs: Home starts with $(first_note index.html), Writing with $(first_note writing.html)"
 fi
+
+# Search and sharing basics, on every page except pure redirect pages.
+attr() { sed -n "s|.*$2 content=\"\([^\"]*\)\".*|\1|p" "$1" | head -1; }
+for page in *.html; do
+  if grep -q 'http-equiv="refresh"' "$page"; then continue; fi
+  url="https://soroura.org/$page"
+  [ "$page" = index.html ] && url="https://soroura.org/"
+  title=$(sed -n 's|.*<title>\(.*\)</title>.*|\1|p' "$page" | head -1)
+  desc=$(attr "$page" 'name="description"')
+  [ "${#title}" -ge 25 ] && [ "${#title}" -le 65 ] || fail "$page title is ${#title} characters (25 to 65)"
+  [ "${#desc}" -ge 70 ] && [ "${#desc}" -le 165 ] || fail "$page description is ${#desc} characters (70 to 165)"
+  grep -qF "<link rel=\"canonical\" href=\"$url\">" "$page" || fail "$page canonical link is not $url"
+  grep -qF "<loc>$url</loc>" sitemap.xml || fail "$page is not in sitemap.xml"
+  [ "$(grep -o '<h1' "$page" | wc -l | tr -d ' ')" = 1 ] || fail "$page must have exactly one h1"
+  for tag in og:title og:description og:type og:url og:image og:image:alt; do
+    [ -n "$(attr "$page" "property=\"$tag\"")" ] || fail "$page has no $tag"
+  done
+  grep -q 'name="twitter:card"' "$page" || fail "$page has no twitter:card"
+  share=$(attr "$page" 'property="og:image"')
+  [ -e "${share#https://soroura.org/}" ] || fail "$page sharing image does not exist: $share"
+  if grep -oE '<img [^>]*>' "$page" | grep -vE 'alt="[^"]+"' | grep -q .; then fail "$page has an image without alt text"; fi
+  if grep -oE '<img [^>]*>' "$page" | grep -vE 'width="[0-9]+" height="[0-9]+"' | grep -q .; then fail "$page has an image without width and height"; fi
+  case "$page" in
+    note-*) for key in '"BlogPosting"' '"headline"' '"datePublished"' '"author"'; do
+              grep -q "$key" "$page" || fail "$page structured data has no $key"
+            done ;;
+  esac
+done
+for key in title description; do
+  dup=$(for page in *.html; do
+    if [ "$key" = title ]; then sed -n 's|.*<title>\(.*\)</title>.*|\1|p' "$page"; else attr "$page" 'name="description"'; fi
+  done | sort | uniq -d)
+  [ -z "$dup" ] || fail "two pages share the same $key: $dup"
+done
+for image in *.jpg *.jpeg *.png *.webp; do
+  [ -e "$image" ] || continue
+  [ "$(wc -c < "$image")" -le 409600 ] || fail "$image is over 400 KB; compress it"
+done
 
 if [ "$errors" -gt 0 ]; then
   echo "Site check failed with $errors error(s)"

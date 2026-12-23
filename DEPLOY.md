@@ -24,7 +24,7 @@ git push (main)
 | `/var/www/sorour/` | Webroot: an exact mirror of `site/` |
 | `/etc/sorour-web/default.conf` | Live nginx config, copied from the repo's `nginx.conf` |
 | `sorour-web` | `nginx:1.29-alpine` container on port 8090, webroot mounted read-only |
-| Nginx Proxy Manager | Terminates TLS for `soroura.org`, forwards to `217.76.56.188:8090` |
+| Nginx Proxy Manager | Terminates TLS for `soroura.org`, forwards to `<vps>:8090` |
 
 ## Woodpecker secrets (repo settings)
 
@@ -44,10 +44,10 @@ curl https://soroura.org/version.txt
 sh scripts/build-release.sh && sh scripts/check-site.sh build/release/site
 
 # Deploy from a laptop with root SSH access (same path CI uses)
-TARGET=/opt/web REMOTE=root@217.76.56.188 SSH_OPTS="-o BatchMode=yes" sh scripts/ci-upload.sh
+TARGET=/opt/web REMOTE=<user>@<vps> SSH_OPTS="-o BatchMode=yes" sh scripts/ci-upload.sh
 
 # Re-run the last deploy on the VPS
-ssh root@217.76.56.188 'cd /opt/web && sh ./deploy.sh'
+ssh <user>@<vps> 'cd /opt/web && sh ./deploy.sh'
 ```
 
 ## Troubleshooting
