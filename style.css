@@ -759,6 +759,8 @@ img { max-width: 100%; display: block; }
 .article-figure { margin: 2.2rem 0; }
 .article-figure img { display: block; width: 100%; height: auto; border-radius: var(--radius); border: 1px solid var(--rule); }
 .article-figure figcaption { margin-top: 0.6rem; font-family: var(--font-body); font-size: 0.88rem; line-height: 1.5; color: var(--ink-3); }
+.video-frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius); border: 1px solid var(--rule); background: var(--surface-2); }
+.video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .figure-row { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .figure-row img { aspect-ratio: 4 / 3; object-fit: cover; }
 .figure-row .crop-low { object-position: center 62%; }
